@@ -19,6 +19,7 @@ dependencies = [
     "kaleido>=0.2.1",
     "loguru>=0.7",
     "pytest>=8.0",
+    "jupyter>=1.0",
 ]
 
 [build-system]
