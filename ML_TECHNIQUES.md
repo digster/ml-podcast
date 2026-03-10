@@ -1,6 +1,6 @@
-# ML Techniques Reference — JRE Podcast Analysis
+# ML Techniques Reference — Podcast Analysis
 
-A comprehensive list of applicable ML techniques organized by category for analyzing the JRE podcast dataset.
+A comprehensive list of applicable ML techniques organized by category for analyzing podcast datasets.
 
 > **Key data insight**: The `description` field is the richest signal source, containing guest bios mixed with ad copy. Three eras of description complexity exist: minimal (2009-2018), moderate (2019-2023), and heavy ads (2024-2026). The `name` field encodes episode type (regular, MMA, Fight Companion) and guest names.
 

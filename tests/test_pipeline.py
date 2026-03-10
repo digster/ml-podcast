@@ -1,14 +1,14 @@
 """Integration tests for the preprocessing pipeline.
 
-Verifies that the full pipeline (CSV → preprocess → output DataFrame)
-produces a valid schema with no critical NaN values.
+Verifies that the full pipeline (auto-discover CSVs → preprocess → output DataFrame)
+produces a valid schema with podcast column, combined row count, and no critical NaN values.
 """
 
 import pandas as pd
 import pytest
 
-from jre_analysis.preprocessing.pipeline import run_preprocessing
-from jre_analysis.config import RAW_CSV
+from podcast_analysis.preprocessing.pipeline import run_preprocessing
+from podcast_analysis.config import CSV_DIR, discover_podcasts
 
 
 @pytest.fixture(scope="module")
@@ -20,10 +20,22 @@ def preprocessed_df():
 class TestPipelineOutput:
     """Verify the preprocessed DataFrame schema and data quality."""
 
-    def test_row_count(self, preprocessed_df):
-        """Should have the same number of rows as the raw CSV."""
-        raw = pd.read_csv(RAW_CSV)
-        assert len(preprocessed_df) == len(raw)
+    def test_combined_row_count(self, preprocessed_df):
+        """Combined row count should match sum of all individual CSV row counts."""
+        podcasts = discover_podcasts()
+        total_rows = sum(len(pd.read_csv(p)) for p in podcasts.values())
+        assert len(preprocessed_df) == total_rows
+
+    def test_podcast_column_exists(self, preprocessed_df):
+        """The 'podcast' column must be present for multi-podcast support."""
+        assert "podcast" in preprocessed_df.columns
+
+    def test_per_podcast_breakdown(self, preprocessed_df):
+        """Each discovered CSV should appear as a distinct podcast slug."""
+        podcasts = discover_podcasts()
+        actual_slugs = set(preprocessed_df["podcast"].unique())
+        expected_slugs = set(podcasts.keys())
+        assert actual_slugs == expected_slugs
 
     def test_required_columns_exist(self, preprocessed_df):
         """All derived columns should be present."""
@@ -32,20 +44,20 @@ class TestPipelineOutput:
             "clean_description", "text_for_embedding",
             "episode_type", "episode_number", "guests",
             "primary_guest", "guest_count", "duration_min",
-            "year", "month",
+            "year", "month", "podcast",
         ]
         for col in required:
             assert col in preprocessed_df.columns, f"Missing column: {col}"
 
     def test_no_nan_in_key_columns(self, preprocessed_df):
         """Critical columns should have no NaN values."""
-        no_nan_cols = ["id", "name", "episode_type", "guest_count", "duration_min", "year"]
+        no_nan_cols = ["id", "name", "episode_type", "guest_count", "duration_min", "year", "podcast"]
         for col in no_nan_cols:
             assert preprocessed_df[col].isna().sum() == 0, f"NaN found in {col}"
 
     def test_episode_types_valid(self, preprocessed_df):
         """All episode_type values should be from the expected set."""
-        valid_types = {"regular", "mma", "fight_companion", "other"}
+        valid_types = {"regular", "mma", "fight_companion", "interview", "solo", "other"}
         actual_types = set(preprocessed_df["episode_type"].unique())
         assert actual_types.issubset(valid_types), f"Unexpected types: {actual_types - valid_types}"
 

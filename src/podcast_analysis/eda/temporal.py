@@ -5,7 +5,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 from loguru import logger
 
-from jre_analysis.config import PLOTS_DIR
+from podcast_analysis.config import PLOTS_DIR
 
 
 def episodes_per_year(df: pd.DataFrame) -> go.Figure:
@@ -23,7 +23,7 @@ def episodes_per_year(df: pd.DataFrame) -> go.Figure:
         x="year",
         y="count",
         color="episode_type",
-        title="JRE Episodes Per Year (by Type)",
+        title="Episodes Per Year (by Type)",
         labels={"year": "Year", "count": "Episodes", "episode_type": "Type"},
         barmode="stack",
         color_discrete_map={

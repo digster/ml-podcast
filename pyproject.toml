@@ -1,7 +1,7 @@
 [project]
-name = "jre-analysis"
-version = "0.1.0"
-description = "NLP analysis, clustering, and recommendation system for Joe Rogan Experience podcast episodes"
+name = "podcast-analysis"
+version = "0.2.0"
+description = "Multi-podcast NLP analysis, clustering, and recommendation pipeline — drop any podcast CSV into csv/ and go"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

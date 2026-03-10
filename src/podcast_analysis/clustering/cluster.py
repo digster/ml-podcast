@@ -9,7 +9,7 @@ import pandas as pd
 from loguru import logger
 from sklearn.metrics import silhouette_score
 
-from jre_analysis.config import CLUSTER_HDBSCAN_MIN_SIZE, CLUSTER_KMEANS_K
+from podcast_analysis.config import CLUSTER_HDBSCAN_MIN_SIZE, CLUSTER_KMEANS_K
 
 
 def cluster_hdbscan(embeddings: np.ndarray, min_cluster_size: int = CLUSTER_HDBSCAN_MIN_SIZE) -> dict:

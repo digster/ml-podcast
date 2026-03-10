@@ -10,7 +10,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 from loguru import logger
 
-from jre_analysis.config import PLOTS_DIR
+from podcast_analysis.config import PLOTS_DIR
 
 
 def umap_reduce(embeddings: np.ndarray, n_components: int = 2) -> np.ndarray:
@@ -119,19 +119,19 @@ def visualize_clusters(
 
     figures["umap_hdbscan"] = plot_clusters(
         reduced, df, "hdbscan_cluster",
-        "JRE Episodes — HDBSCAN Clusters (UMAP Projection)",
+        "Episodes — HDBSCAN Clusters (UMAP Projection)",
         "umap_hdbscan",
     )
 
     figures["umap_kmeans"] = plot_clusters(
         reduced, df, "kmeans_cluster",
-        "JRE Episodes — KMeans Clusters (UMAP Projection)",
+        "Episodes — KMeans Clusters (UMAP Projection)",
         "umap_kmeans",
     )
 
     figures["umap_type"] = plot_clusters(
         reduced, df, "episode_type",
-        "JRE Episodes — By Episode Type (UMAP Projection)",
+        "Episodes — By Episode Type (UMAP Projection)",
         "umap_episode_type",
     )
 
@@ -139,7 +139,7 @@ def visualize_clusters(
     df["year_str"] = df["year"].astype(str)
     figures["umap_year"] = plot_clusters(
         reduced, df, "year_str",
-        "JRE Episodes — By Year (UMAP Projection)",
+        "Episodes — By Year (UMAP Projection)",
         "umap_year",
     )
 

@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from jre_analysis.recommender.content_based import EpisodeRecommender
+from podcast_analysis.recommender.content_based import EpisodeRecommender
 
 
 @pytest.fixture
@@ -28,6 +28,7 @@ def sample_data():
         "guests": [[f"Guest {i}"] for i in range(n)],
         "clean_description": [f"Description for episode {i}" for i in range(n)],
         "text_for_embedding": [f"Episode {i} about topic {i % 5}" for i in range(n)],
+        "podcast": ["test_podcast"] * n,
     })
 
     # Create embeddings with some structure (similar episodes should be nearby)

@@ -5,3 +5,7 @@
 Implement the JRE Podcast ML Analysis plan: NLP analysis, clustering, and recommendation system for 2,651 Joe Rogan Experience podcast episodes. Includes preprocessing (ad stripping, name parsing), EDA (temporal trends, guest analysis), NLP (embeddings, BERTopic, KeyBERT, profession classification), clustering (HDBSCAN, KMeans, UMAP visualization), content-based recommendations, and automated report generation.
 
 Add notebook instructions to README: add `jupyter` to pyproject.toml dependencies and add a "Notebook" section to README.md explaining how to run the interactive Jupyter notebook (`notebooks/exploration.ipynb`) with prerequisites.
+
+### Multi-Podcast Support
+
+Implement multi-podcast support plan: rename package `jre_analysis` → `podcast_analysis`, create `csv/` auto-discovery folder, universal name parser (pattern priority chain with person-name heuristic), universal text cleaner (heuristic block detection), combined pipeline with `podcast` column, downstream cosmetic updates (remove all JRE-specific references), self-contained notebook, comprehensive test updates (47 → 79 tests).

@@ -5,7 +5,7 @@ from datetime import datetime
 import pandas as pd
 from loguru import logger
 
-from jre_analysis.config import REPORTS_DIR
+from podcast_analysis.config import REPORTS_DIR
 
 
 def generate_report(
@@ -21,25 +21,15 @@ def generate_report(
 ) -> str:
     """Generate the full analysis report as markdown.
 
-    Args:
-        df: Preprocessed episodes DataFrame.
-        topic_info: BERTopic topic info DataFrame.
-        hdbscan_result: HDBSCAN clustering results dict.
-        kmeans_result: KMeans clustering results dict.
-        cluster_summaries: Cluster description DataFrame.
-        global_keywords: Top keywords DataFrame.
-        profession_dist: Profession distribution DataFrame.
-        guest_counts: Top repeat guests DataFrame.
-        recommendations: Dict of episode name → recommendations DataFrame.
-
-    Returns:
-        Markdown string of the full report.
+    All content is dynamically generated from the DataFrame — no hardcoded
+    podcast names, episode counts, or date ranges.
     """
     logger.info("Generating analysis report...")
 
     sections = [
-        _header(),
+        _header(df),
         _dataset_overview(df),
+        _podcast_breakdown(df),
         _temporal_trends(df),
         _guest_analysis(df, guest_counts, profession_dist),
         _topic_analysis(topic_info),
@@ -51,7 +41,6 @@ def generate_report(
 
     report = "\n\n".join(sections)
 
-    # Save to file
     report_path = REPORTS_DIR / "analysis_report.md"
     report_path.write_text(report, encoding="utf-8")
     logger.info(f"Report saved to {report_path}")
@@ -59,32 +48,57 @@ def generate_report(
     return report
 
 
-def _header() -> str:
-    return f"""# JRE Podcast Analysis Report
+def _header(df: pd.DataFrame) -> str:
+    n_podcasts = df["podcast"].nunique() if "podcast" in df.columns else 1
+    podcast_label = f"{n_podcasts} podcast(s)" if n_podcasts > 1 else "a podcast"
+    return f"""# Podcast Analysis Report
 
 *Generated on {datetime.now().strftime('%Y-%m-%d %H:%M')}*
 
-This report presents findings from an NLP-driven analysis of 2,651 Joe Rogan Experience
-podcast episodes spanning December 2009 to March 2026. The analysis covers topic discovery,
-guest profiling, episode clustering, and content-based recommendations."""
+This report presents findings from an NLP-driven analysis of **{len(df):,}** episodes across \
+{podcast_label}, spanning {df['release_date'].min().date()} to {df['release_date'].max().date()}. \
+The analysis covers topic discovery, guest profiling, episode clustering, and content-based recommendations."""
 
 
 def _dataset_overview(df: pd.DataFrame) -> str:
+    # Build episode type rows dynamically from data
+    type_rows = ""
+    for etype, count in df["episode_type"].value_counts().items():
+        type_rows += f"\n| {etype} episodes | {count:,} |"
+
     return f"""## 1. Dataset Overview
 
 | Metric | Value |
 |--------|-------|
 | Total episodes | {len(df):,} |
-| Date range | {df['release_date'].min().date()} → {df['release_date'].max().date()} |
-| Regular episodes | {(df['episode_type'] == 'regular').sum():,} |
-| MMA episodes | {(df['episode_type'] == 'mma').sum():,} |
-| Fight Companions | {(df['episode_type'] == 'fight_companion').sum():,} |
-| Other | {(df['episode_type'] == 'other').sum():,} |
+| Date range | {df['release_date'].min().date()} → {df['release_date'].max().date()} |{type_rows}
 | Unique guests | {df['primary_guest'].nunique():,} |
 | Avg duration | {df['duration_min'].mean():.0f} min |
 | Median duration | {df['duration_min'].median():.0f} min |
 | Longest episode | {df['duration_min'].max():.0f} min ({df.loc[df['duration_min'].idxmax(), 'name']}) |
 | Shortest episode | {df['duration_min'].min():.0f} min ({df.loc[df['duration_min'].idxmin(), 'name']}) |"""
+
+
+def _podcast_breakdown(df: pd.DataFrame) -> str:
+    """Per-podcast breakdown table, auto-generated from the 'podcast' column."""
+    if "podcast" not in df.columns or df["podcast"].nunique() < 2:
+        return ""
+
+    rows = []
+    for podcast, group in df.groupby("podcast"):
+        rows.append(
+            f"| {podcast} | {len(group):,} | "
+            f"{group['release_date'].min().date()} → {group['release_date'].max().date()} | "
+            f"{group['duration_min'].mean():.0f} min | "
+            f"{group['primary_guest'].nunique():,} |"
+        )
+
+    table = "\n".join(rows)
+    return f"""## Per-Podcast Breakdown
+
+| Podcast | Episodes | Date Range | Avg Duration | Unique Guests |
+|---------|----------|------------|-------------|---------------|
+{table}"""
 
 
 def _temporal_trends(df: pd.DataFrame) -> str:
@@ -144,8 +158,9 @@ def _guest_analysis(df: pd.DataFrame, guest_counts: pd.DataFrame | None, profess
 
     # Multi-guest stats
     multi = df[df["guest_count"] > 1]
-    parts.append(f"\n### Multi-Guest Episodes\n\n- Total multi-guest episodes: {len(multi)}")
-    parts.append(f"- Average guests per multi-guest episode: {multi['guest_count'].mean():.1f}")
+    if not multi.empty:
+        parts.append(f"\n### Multi-Guest Episodes\n\n- Total multi-guest episodes: {len(multi)}")
+        parts.append(f"- Average guests per multi-guest episode: {multi['guest_count'].mean():.1f}")
 
     return "\n\n".join(parts)
 
@@ -154,7 +169,6 @@ def _topic_analysis(topic_info: pd.DataFrame | None) -> str:
     if topic_info is None:
         return "## 4. Topic Analysis\n\n*Topic modeling not yet run.*"
 
-    # Filter out outlier topic (-1)
     topics = topic_info[topic_info["Topic"] != -1].head(15)
     table = "\n".join(
         f"| {row['Topic']} | {row['Count']} | {row['Name']} |"
@@ -258,8 +272,9 @@ def _methodology() -> str:
     return """## 8. Methodology
 
 ### Preprocessing
-- **Text cleaning**: Stripped ad/sponsor blocks, URLs, and disclaimers from descriptions while preserving biographical content
-- **Name parsing**: Extracted episode type (regular/MMA/fight companion), episode numbers, and guest names from titles
+- **Auto-discovery**: Scans `csv/` for all podcast CSVs — zero config needed
+- **Text cleaning**: Universal heuristic block detection + regex patterns strip ads/sponsors/URLs
+- **Name parsing**: Universal pattern pipeline extracts episode type, number, and guest names from any podcast title format
 - **Profession extraction**: Regex-based extraction from bio patterns with normalization to ~15 categories
 
 ### NLP Models

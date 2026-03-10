@@ -18,6 +18,11 @@ data/embeddings/
 *.npy
 *.parquet
 
+# CSV data files (large, tracked via csv/ folder — keep folder, ignore contents)
+# Note: csv/ folder is tracked in git, but individual CSVs may be large
+# Uncomment the next line to ignore CSV contents:
+csv/*.csv
+
 # Reports (generated)
 reports/plots/
 reports/analysis.log

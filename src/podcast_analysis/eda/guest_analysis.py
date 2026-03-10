@@ -5,7 +5,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 from loguru import logger
 
-from jre_analysis.config import PLOTS_DIR
+from podcast_analysis.config import PLOTS_DIR
 
 
 def top_repeat_guests(df: pd.DataFrame, top_n: int = 30) -> tuple[pd.DataFrame, go.Figure]:
@@ -31,7 +31,7 @@ def top_repeat_guests(df: pd.DataFrame, top_n: int = 30) -> tuple[pd.DataFrame, 
         x="appearances",
         y="guest",
         orientation="h",
-        title=f"Top {top_n} Most Frequent JRE Guests",
+        title=f"Top {top_n} Most Frequent Guests",
         labels={"appearances": "Number of Appearances", "guest": "Guest"},
     )
     fig.update_layout(

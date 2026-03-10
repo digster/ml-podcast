@@ -4,7 +4,7 @@ import plotly.graph_objects as go
 import plotly.io as pio
 
 # ── Default plotly template ──────────────────────────────────────────────
-JRE_TEMPLATE = go.layout.Template(
+PODCAST_TEMPLATE = go.layout.Template(
     layout=go.Layout(
         font=dict(family="Inter, system-ui, sans-serif", size=13),
         title=dict(font=dict(size=18)),
@@ -16,8 +16,8 @@ JRE_TEMPLATE = go.layout.Template(
         ],
     )
 )
-pio.templates["jre"] = JRE_TEMPLATE
-pio.templates.default = "plotly_white+jre"
+pio.templates["podcast"] = PODCAST_TEMPLATE
+pio.templates.default = "plotly_white+podcast"
 
 
 def save_figure(fig: go.Figure, name: str, plots_dir) -> None:

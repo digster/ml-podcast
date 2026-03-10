@@ -12,10 +12,10 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 
 class EpisodeRecommender:
-    """Content-based JRE episode recommendation engine.
+    """Content-based podcast episode recommendation engine.
 
     Uses pre-computed sentence embeddings and cosine similarity
-    to find semantically similar episodes.
+    to find semantically similar episodes across any podcast(s).
     """
 
     def __init__(self, df: pd.DataFrame, embeddings: np.ndarray):
@@ -111,7 +111,7 @@ class EpisodeRecommender:
             DataFrame of recommended episodes with similarity scores.
         """
         from sentence_transformers import SentenceTransformer
-        from jre_analysis.config import EMBEDDING_MODEL
+        from podcast_analysis.config import EMBEDDING_MODEL
 
         logger.info(f"Encoding query: '{query_text[:50]}...'")
         model = SentenceTransformer(EMBEDDING_MODEL)

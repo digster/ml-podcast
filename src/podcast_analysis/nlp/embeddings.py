@@ -7,7 +7,7 @@ Embeddings are cached to a .npy file so they only need to be computed once.
 import numpy as np
 from loguru import logger
 
-from jre_analysis.config import EMBEDDING_MODEL, EMBEDDINGS_NPY
+from podcast_analysis.config import EMBEDDING_MODEL, EMBEDDINGS_NPY
 
 
 def generate_embeddings(

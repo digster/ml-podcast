@@ -1,14 +1,14 @@
-"""BERTopic-based topic discovery for episode descriptions.
+"""BERTopic-based topic discovery for podcast episode descriptions.
 
 Uses pre-computed embeddings + UMAP + HDBSCAN + CountVectorizer to discover
-latent topics in the JRE episode corpus. Also supports topic evolution over time.
+latent topics across all loaded podcasts. Also supports topic evolution over time.
 """
 
 import numpy as np
 import pandas as pd
 from loguru import logger
 
-from jre_analysis.config import (
+from podcast_analysis.config import (
     UMAP_N_NEIGHBORS,
     UMAP_N_COMPONENTS,
     UMAP_MIN_DIST,

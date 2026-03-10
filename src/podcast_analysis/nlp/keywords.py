@@ -3,7 +3,7 @@
 import pandas as pd
 from loguru import logger
 
-from jre_analysis.config import EMBEDDING_MODEL, KEYPHRASE_NGRAM_RANGE, TOP_N_KEYWORDS
+from podcast_analysis.config import EMBEDDING_MODEL, KEYPHRASE_NGRAM_RANGE, TOP_N_KEYWORDS
 
 
 def extract_keywords_batch(

@@ -1,12 +1,12 @@
-"""Tests for the text cleaning module.
+"""Tests for the universal text cleaning module.
 
-Covers the three eras of description complexity:
-  - Early (2009-2018): minimal ads
-  - Mid (2019-2023): bio + URLs + ad disclaimer
-  - Late (2024-2026): heavy multi-sponsor blocks
+Covers:
+  - Original era-based tests (2009-2018, 2019-2023, 2024-2026)
+  - Heuristic block detection (SPONSORS:, SUPPORT:, brought to you by, etc.)
+  - Edge cases
 """
 
-from jre_analysis.preprocessing.text_cleaner import clean_description
+from podcast_analysis.preprocessing.text_cleaner import clean_description
 
 
 class TestEarlyEra:
@@ -92,6 +92,68 @@ class TestLateEra:
         assert "Perplexity" not in result
         assert "Montana Knife" not in result
         assert "BetterHelp" not in result
+
+
+class TestHeuristicBlocks:
+    """Heuristic block detection for universal podcast support."""
+
+    def test_sponsors_block_stripped(self):
+        desc = (
+            "Dr. Jane Smith discusses quantum physics. "
+            "SPONSORS: NordVPN - get 70% off at nordvpn.com/podcast. "
+            "Squarespace - build your website today."
+        )
+        result = clean_description(desc)
+        assert "Dr. Jane Smith" in result
+        assert "quantum physics" in result
+        assert "NordVPN" not in result
+        assert "SPONSORS" not in result
+
+    def test_support_block_stripped(self):
+        desc = (
+            "An interview about consciousness. "
+            "SUPPORT: Patreon at patreon.com/show. PayPal at paypal.me/show"
+        )
+        result = clean_description(desc)
+        assert "consciousness" in result
+        assert "SUPPORT" not in result
+        assert "Patreon" not in result
+
+    def test_timestamps_block_stripped(self):
+        desc = (
+            "A deep discussion about dark matter and cosmology. "
+            "TIMESTAMPS: 00:00 Intro 05:30 What is dark matter 15:00 New findings"
+        )
+        result = clean_description(desc)
+        assert "dark matter" in result
+        assert "TIMESTAMPS" not in result
+        assert "00:00" not in result
+
+    def test_brought_to_you_by_stripped(self):
+        desc = (
+            "Einstein's theories explained by a physicist. "
+            "This episode is brought to you by Athletic Greens. "
+            "Visit athleticgreens.com/podcast for a free year supply."
+        )
+        result = clean_description(desc)
+        assert "Einstein" in result
+        assert "brought to you" not in result
+
+    def test_hashtags_stripped(self):
+        desc = "Great conversation about AI. #podcast #science #AI"
+        result = clean_description(desc)
+        assert "conversation about AI" in result
+        assert "#podcast" not in result
+        assert "#science" not in result
+
+    def test_megaphone_ad_choices(self):
+        desc = (
+            "Bio text. "
+            "Learn more about your ad choices. Visit megaphone.fm/adchoices"
+        )
+        result = clean_description(desc)
+        assert "Bio text" in result
+        assert "megaphone" not in result
 
 
 class TestEdgeCases:
