@@ -9,3 +9,7 @@ Add notebook instructions to README: add `jupyter` to pyproject.toml dependencie
 ### Multi-Podcast Support
 
 Implement multi-podcast support plan: rename package `jre_analysis` → `podcast_analysis`, create `csv/` auto-discovery folder, universal name parser (pattern priority chain with person-name heuristic), universal text cleaner (heuristic block detection), combined pipeline with `podcast` column, downstream cosmetic updates (remove all JRE-specific references), self-contained notebook, comprehensive test updates (47 → 79 tests).
+
+### Subset Podcast Selection
+
+Support subset podcast selection: make notebook's `PODCAST` config accept a list of slugs (e.g., `["joe_rogan_episodes", "curt_jaimungal_episodes"]`) in addition to `"all"` and single-slug. Notebook-only change using `isinstance` + `isin()` filtering.
