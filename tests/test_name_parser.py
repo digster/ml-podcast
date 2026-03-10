@@ -1,0 +1,136 @@
+"""Tests for the episode name parser.
+
+Covers all episode title patterns:
+  - Regular numbered episodes
+  - MMA show episodes
+  - Fight Companion episodes
+  - Multi-guest episodes
+  - Comma-in-name edge cases (Jr., PhD, etc.)
+"""
+
+from jre_analysis.preprocessing.name_parser import parse_episode_name, _split_guests
+
+
+class TestRegularEpisodes:
+    """Standard numbered episodes: #1234 - Guest Name."""
+
+    def test_basic_regular(self):
+        result = parse_episode_name("#2464 - Priyanka Chopra Jonas")
+        assert result["episode_type"] == "regular"
+        assert result["episode_number"] == 2464
+        assert result["primary_guest"] == "Priyanka Chopra Jonas"
+        assert result["guest_count"] == 1
+
+    def test_low_number(self):
+        result = parse_episode_name("#1 - Brian Redban")
+        assert result["episode_type"] == "regular"
+        assert result["episode_number"] == 1
+        assert result["primary_guest"] == "Brian Redban"
+
+    def test_em_dash(self):
+        """Some episodes use an em dash instead of a regular dash."""
+        result = parse_episode_name("#1000 – Guest Name")
+        assert result["episode_type"] == "regular"
+        assert result["episode_number"] == 1000
+
+
+class TestMMAEpisodes:
+    """MMA show episodes: JRE MMA Show #123 with Guest."""
+
+    def test_mma_with_guest(self):
+        result = parse_episode_name("JRE MMA Show #175 with Shakur Stevenson")
+        assert result["episode_type"] == "mma"
+        assert result["episode_number"] == 175
+        assert result["primary_guest"] == "Shakur Stevenson"
+
+    def test_mma_no_guest(self):
+        result = parse_episode_name("JRE MMA Show #100")
+        assert result["episode_type"] == "mma"
+        assert result["episode_number"] == 100
+        assert result["guest_count"] == 0
+
+
+class TestFightCompanion:
+    """Fight Companion episodes."""
+
+    def test_fight_companion(self):
+        result = parse_episode_name("Fight Companion - September 6, 2025")
+        assert result["episode_type"] == "fight_companion"
+        assert result["guest_count"] == 0
+
+    def test_fight_companion_em_dash(self):
+        result = parse_episode_name("Fight Companion – January 1, 2020")
+        assert result["episode_type"] == "fight_companion"
+
+
+class TestMultiGuest:
+    """Episodes with multiple guests."""
+
+    def test_two_guests_comma(self):
+        result = parse_episode_name("#5 - John Heffron, Ari Shaffir")
+        assert result["episode_type"] == "regular"
+        assert result["guest_count"] == 2
+        assert "John Heffron" in result["guests"]
+        assert "Ari Shaffir" in result["guests"]
+
+    def test_part_suffix(self):
+        result = parse_episode_name("#5 - John Heffron, Ari Shaffir (Part 1)")
+        assert result["part"] == 1
+        assert result["guest_count"] == 2
+
+    def test_part_2(self):
+        result = parse_episode_name("#100 - Guest Name (Part 2)")
+        assert result["part"] == 2
+
+
+class TestCommaInName:
+    """Names that contain commas (e.g., Jr., PhD) must not be split."""
+
+    def test_kennedy_jr(self):
+        result = parse_episode_name("#999 - Robert F. Kennedy, Jr.")
+        assert result["guest_count"] == 1
+        assert result["primary_guest"] == "Robert F. Kennedy, Jr."
+
+    def test_md_suffix(self):
+        result = parse_episode_name("#500 - Dr. John Smith, MD")
+        assert result["guest_count"] == 1
+        assert "MD" in result["primary_guest"]
+
+
+class TestGuestSplitting:
+    """Direct tests for the _split_guests helper."""
+
+    def test_simple_comma_split(self):
+        result = _split_guests("Alice, Bob")
+        assert result == ["Alice", "Bob"]
+
+    def test_suffix_not_split(self):
+        result = _split_guests("Robert Kennedy, Jr.")
+        assert result == ["Robert Kennedy, Jr."]
+
+    def test_and_split(self):
+        result = _split_guests("Alice and Bob")
+        assert result == ["Alice", "Bob"]
+
+    def test_mixed(self):
+        result = _split_guests("Alice, Bob, Kennedy, Jr. and Charlie")
+        assert "Alice" in result
+        assert "Bob" in result
+        assert "Kennedy, Jr." in result
+        assert "Charlie" in result
+
+
+class TestEdgeCases:
+    """Edge cases."""
+
+    def test_empty_string(self):
+        result = parse_episode_name("")
+        assert result["episode_type"] == "other"
+
+    def test_none(self):
+        result = parse_episode_name(None)
+        assert result["episode_type"] == "other"
+
+    def test_no_number(self):
+        result = parse_episode_name("Some Random Title")
+        assert result["episode_type"] == "other"

@@ -1,0 +1,29 @@
+[project]
+name = "jre-analysis"
+version = "0.1.0"
+description = "NLP analysis, clustering, and recommendation system for Joe Rogan Experience podcast episodes"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "pyarrow>=15.0",
+    "sentence-transformers>=3.0",
+    "bertopic>=0.16",
+    "keybert>=0.8",
+    "hdbscan>=0.8.33",
+    "umap-learn>=0.5",
+    "scikit-learn>=1.4",
+    "plotly>=5.18",
+    "matplotlib>=3.8",
+    "kaleido>=0.2.1",
+    "loguru>=0.7",
+    "pytest>=8.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
