@@ -1,5 +1,7 @@
 # Podcast ML Analysis
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/digster/ml-podcast/blob/main/notebooks/exploration.ipynb)
+
 Multi-podcast NLP analysis, clustering, and recommendation pipeline. Drop any podcast CSV into `csv/` and run the pipeline — zero config needed.
 
 ## What This Does

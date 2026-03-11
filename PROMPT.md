@@ -17,3 +17,7 @@ Support subset podcast selection: make notebook's `PODCAST` config accept a list
 ### Podcast Identification Across All Outputs
 
 Add podcast identification across all multi-podcast outputs: add `podcast` column to recommender output + podcast filter parameter, add podcast distribution to cluster summaries, add podcast to visualization hover data + podcast-colored UMAP, add podcast breakdown to guest analysis (repeat guests, timeline, co-appearances), add guest analysis and clustering cells to notebook. 88 tests passing.
+
+### Google Colab Support
+
+Add Google Colab support: insert dual-environment setup cell at top of notebook (auto-detect Colab, clone repo, install deps), add "Open in Colab" badge to README. No source code changes needed — paths are already portable.
