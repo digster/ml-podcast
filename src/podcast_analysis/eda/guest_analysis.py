@@ -18,13 +18,30 @@ def top_repeat_guests(df: pd.DataFrame, top_n: int = 30) -> tuple[pd.DataFrame, 
 
     # Explode guests list to get one row per guest appearance
     guests_exploded = df.explode("guests").dropna(subset=["guests"])
-    guest_counts = (
-        guests_exploded["guests"]
-        .value_counts()
-        .head(top_n)
-        .reset_index()
-    )
+
+    # Total appearance counts
+    total_counts = guests_exploded["guests"].value_counts().head(top_n)
+    top_guest_names = total_counts.index.tolist()
+
+    # Per-podcast breakdown for each top guest (e.g. "jre: 5, toe: 2")
+    has_podcast = "podcast" in guests_exploded.columns
+    if has_podcast:
+        per_podcast = (
+            guests_exploded[guests_exploded["guests"].isin(top_guest_names)]
+            .groupby(["guests", "podcast"])
+            .size()
+            .reset_index(name="count")
+        )
+        breakdown_map = (
+            per_podcast.groupby("guests")
+            .apply(lambda g: ", ".join(f"{r['podcast']}: {r['count']}" for _, r in g.iterrows()))
+            .to_dict()
+        )
+
+    guest_counts = total_counts.reset_index()
     guest_counts.columns = ["guest", "appearances"]
+    if has_podcast:
+        guest_counts["podcast_breakdown"] = guest_counts["guest"].map(breakdown_map)
 
     fig = px.bar(
         guest_counts,
@@ -61,15 +78,21 @@ def guest_timeline(df: pd.DataFrame, min_appearances: int = 5) -> go.Figure:
     )
 
     # Filter to frequent guests and create timeline data
-    timeline_data = guests_exploded[guests_exploded["guests"].isin(freq_guests)][
-        ["guests", "release_date", "name"]
-    ].copy()
+    cols = ["guests", "release_date", "name"]
+    if "podcast" in guests_exploded.columns:
+        cols.append("podcast")
+    timeline_data = guests_exploded[guests_exploded["guests"].isin(freq_guests)][cols].copy()
+
+    # Build hover_data list based on available columns
+    hover_cols = ["name"]
+    if "podcast" in timeline_data.columns:
+        hover_cols.append("podcast")
 
     fig = px.strip(
         timeline_data,
         x="release_date",
         y="guests",
-        hover_data=["name"],
+        hover_data=hover_cols,
         title=f"Guest Appearance Timeline (≥{min_appearances} appearances)",
         labels={"release_date": "Date", "guests": "Guest"},
     )
@@ -102,12 +125,15 @@ def multi_guest_network(df: pd.DataFrame) -> pd.DataFrame:
             continue
         for i in range(len(guests)):
             for j in range(i + 1, len(guests)):
-                pairs.append({
+                pair = {
                     "guest_a": guests[i],
                     "guest_b": guests[j],
                     "episode": row["name"],
                     "date": row["release_date"],
-                })
+                }
+                if "podcast" in row.index:
+                    pair["podcast"] = row["podcast"]
+                pairs.append(pair)
 
     pairs_df = pd.DataFrame(pairs)
     if not pairs_df.empty:

@@ -43,6 +43,7 @@ class EpisodeRecommender:
         min_duration: float | None = None,
         max_duration: float | None = None,
         year_range: tuple[int, int] | None = None,
+        podcast: str | list[str] | None = None,
     ) -> pd.DataFrame:
         """Recommend similar episodes to a given episode.
 
@@ -53,6 +54,7 @@ class EpisodeRecommender:
             min_duration: Minimum duration in minutes.
             max_duration: Maximum duration in minutes.
             year_range: (start_year, end_year) inclusive filter.
+            podcast: Filter to specific podcast(s) by slug.
 
         Returns:
             DataFrame of recommended episodes with similarity scores.
@@ -63,12 +65,15 @@ class EpisodeRecommender:
             return pd.DataFrame()
 
         idx = idx[0]
-        return self._recommend_from_index(idx, n, episode_type, min_duration, max_duration, year_range)
+        return self._recommend_from_index(
+            idx, n, episode_type, min_duration, max_duration, year_range, podcast=podcast,
+        )
 
     def recommend_by_name(
         self,
         name_query: str,
         n: int = 10,
+        podcast: str | list[str] | None = None,
         **filters,
     ) -> pd.DataFrame:
         """Recommend episodes similar to one found by name search.
@@ -76,7 +81,8 @@ class EpisodeRecommender:
         Args:
             name_query: Partial name match (case-insensitive).
             n: Number of recommendations.
-            **filters: Passed to recommend().
+            podcast: Filter to specific podcast(s) by slug.
+            **filters: Passed to _recommend_from_index().
 
         Returns:
             DataFrame of recommended episodes.
@@ -89,12 +95,13 @@ class EpisodeRecommender:
         # Use the first match
         idx = matches.index[0]
         logger.info(f"Finding episodes similar to: {self.df.loc[idx, 'name']}")
-        return self._recommend_from_index(idx, n, **filters)
+        return self._recommend_from_index(idx, n, podcast=podcast, **filters)
 
     def recommend_by_query(
         self,
         query_text: str,
         n: int = 10,
+        podcast: str | list[str] | None = None,
         **filters,
     ) -> pd.DataFrame:
         """Recommend episodes based on a free-text query.
@@ -105,6 +112,7 @@ class EpisodeRecommender:
         Args:
             query_text: Free-text search query.
             n: Number of recommendations.
+            podcast: Filter to specific podcast(s) by slug.
             **filters: Filtering options.
 
         Returns:
@@ -119,7 +127,7 @@ class EpisodeRecommender:
 
         # Compute similarities to all episodes
         sims = cosine_similarity(query_embedding, self.embeddings)[0]
-        return self._build_results(sims, n, exclude_idx=None, **filters)
+        return self._build_results(sims, n, exclude_idx=None, podcast=podcast, **filters)
 
     def find_similar_guests(
         self,
@@ -189,12 +197,13 @@ class EpisodeRecommender:
         min_duration: float | None = None,
         max_duration: float | None = None,
         year_range: tuple[int, int] | None = None,
+        podcast: str | list[str] | None = None,
     ) -> pd.DataFrame:
         """Get recommendations from a specific DataFrame index."""
         sims = self.sim_matrix[idx]
         return self._build_results(sims, n, exclude_idx=idx, episode_type=episode_type,
                                    min_duration=min_duration, max_duration=max_duration,
-                                   year_range=year_range)
+                                   year_range=year_range, podcast=podcast)
 
     def _build_results(
         self,
@@ -205,6 +214,7 @@ class EpisodeRecommender:
         min_duration: float | None = None,
         max_duration: float | None = None,
         year_range: tuple[int, int] | None = None,
+        podcast: str | list[str] | None = None,
     ) -> pd.DataFrame:
         """Build a results DataFrame from similarity scores with optional filters."""
         result_df = self.df.copy()
@@ -225,6 +235,10 @@ class EpisodeRecommender:
             result_df = result_df[
                 (result_df["year"] >= year_range[0]) & (result_df["year"] <= year_range[1])
             ]
+        # Podcast filter — normalize str to list for uniform isin() check
+        if podcast is not None:
+            podcast_list = [podcast] if isinstance(podcast, str) else podcast
+            result_df = result_df[result_df["podcast"].isin(podcast_list)]
 
         # Sort by similarity and return top N
         result_df = (
@@ -233,5 +247,5 @@ class EpisodeRecommender:
             .reset_index(drop=True)
         )
 
-        return result_df[["id", "name", "primary_guest", "release_date", "duration_min",
-                          "episode_type", "similarity"]]
+        return result_df[["id", "podcast", "name", "primary_guest", "release_date",
+                          "duration_min", "episode_type", "similarity"]]

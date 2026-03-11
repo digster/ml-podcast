@@ -13,3 +13,7 @@ Implement multi-podcast support plan: rename package `jre_analysis` → `podcast
 ### Subset Podcast Selection
 
 Support subset podcast selection: make notebook's `PODCAST` config accept a list of slugs (e.g., `["joe_rogan_episodes", "curt_jaimungal_episodes"]`) in addition to `"all"` and single-slug. Notebook-only change using `isinstance` + `isin()` filtering.
+
+### Podcast Identification Across All Outputs
+
+Add podcast identification across all multi-podcast outputs: add `podcast` column to recommender output + podcast filter parameter, add podcast distribution to cluster summaries, add podcast to visualization hover data + podcast-colored UMAP, add podcast breakdown to guest analysis (repeat guests, timeline, co-appearances), add guest analysis and clustering cells to notebook. 88 tests passing.

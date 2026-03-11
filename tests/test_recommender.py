@@ -13,7 +13,7 @@ from podcast_analysis.recommender.content_based import EpisodeRecommender
 
 @pytest.fixture
 def sample_data():
-    """Create a small synthetic dataset for testing."""
+    """Create a small synthetic dataset with two podcasts for testing."""
     np.random.seed(42)
     n = 20
 
@@ -28,7 +28,7 @@ def sample_data():
         "guests": [[f"Guest {i}"] for i in range(n)],
         "clean_description": [f"Description for episode {i}" for i in range(n)],
         "text_for_embedding": [f"Episode {i} about topic {i % 5}" for i in range(n)],
-        "podcast": ["test_podcast"] * n,
+        "podcast": ["podcast_a"] * 10 + ["podcast_b"] * 10,
     })
 
     # Create embeddings with some structure (similar episodes should be nearby)
@@ -98,3 +98,30 @@ class TestRecommender:
         df, embeddings = sample_data
         with pytest.raises(AssertionError):
             EpisodeRecommender(df.head(5), embeddings)
+
+    def test_podcast_column_in_output(self, recommender):
+        """Recommendations should include the podcast column."""
+        recs = recommender.recommend("ep_0", n=5)
+        assert "podcast" in recs.columns
+
+    def test_podcast_filter_single(self, recommender):
+        """Filtering by a single podcast slug should only return that podcast."""
+        recs = recommender.recommend("ep_0", n=10, podcast="podcast_b")
+        assert not recs.empty
+        assert all(recs["podcast"] == "podcast_b")
+
+    def test_podcast_filter_list(self, recommender):
+        """Filtering by a list of podcast slugs should return only those podcasts."""
+        recs = recommender.recommend("ep_0", n=10, podcast=["podcast_a", "podcast_b"])
+        assert set(recs["podcast"].unique()).issubset({"podcast_a", "podcast_b"})
+
+    def test_podcast_filter_no_match(self, recommender):
+        """Filtering by a nonexistent podcast should return empty results."""
+        recs = recommender.recommend("ep_0", n=10, podcast="nonexistent_podcast")
+        assert recs.empty
+
+    def test_recommend_by_name_podcast_filter(self, recommender):
+        """recommend_by_name should respect podcast filter."""
+        recs = recommender.recommend_by_name("Guest 0", n=5, podcast="podcast_b")
+        assert not recs.empty
+        assert all(recs["podcast"] == "podcast_b")

@@ -63,6 +63,7 @@ def plot_clusters(
         color_col: df[color_col].astype(str) if color_col in df.columns else "unknown",
         "name": df["name"].values,
         "guest": df["primary_guest"].fillna("N/A").values,
+        "podcast": df["podcast"].values if "podcast" in df.columns else "unknown",
         "date": df["release_date"].dt.strftime("%Y-%m-%d").values,
         "duration": df["duration_min"].round(1).values,
     })
@@ -72,7 +73,7 @@ def plot_clusters(
         x="x",
         y="y",
         color=color_col,
-        hover_data=["name", "guest", "date", "duration"],
+        hover_data=["name", "guest", "podcast", "date", "duration"],
         title=title,
         labels={"x": "UMAP 1", "y": "UMAP 2"},
     )
@@ -142,5 +143,13 @@ def visualize_clusters(
         "Episodes — By Year (UMAP Projection)",
         "umap_year",
     )
+
+    # Podcast-colored UMAP view (useful for multi-podcast datasets)
+    if "podcast" in df.columns and df["podcast"].nunique() > 1:
+        figures["umap_podcast"] = plot_clusters(
+            reduced, df, "podcast",
+            "Episodes — By Podcast (UMAP Projection)",
+            "umap_podcast",
+        )
 
     return figures

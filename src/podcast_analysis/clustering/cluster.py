@@ -118,9 +118,16 @@ def describe_clusters(
             .head(5)
             .index.tolist()
         )
+        # Podcast distribution within this cluster (e.g. "jre: 120, toe: 30")
+        podcast_dist = "N/A"
+        if "podcast" in cluster_df.columns:
+            counts = cluster_df["podcast"].value_counts()
+            podcast_dist = ", ".join(f"{slug}: {cnt}" for slug, cnt in counts.items())
+
         summaries.append({
             "cluster": cluster_id,
             "size": len(cluster_df),
+            "podcasts": podcast_dist,
             "avg_duration_min": cluster_df["duration_min"].mean(),
             "date_range": f"{cluster_df['release_date'].min().date()} → {cluster_df['release_date'].max().date()}",
             "top_guests": ", ".join(top_guests) if top_guests else "N/A",
